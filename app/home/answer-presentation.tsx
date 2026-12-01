@@ -1,19 +1,21 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { citationLabel, distinctSources, sourcesBySection } from "./citation-label";
-import { SOURCE_KIND_LABELS, sourceKind } from "./source-kind";
+import { distinctSources, sourcesBySection } from "./citation-label";
+
+import { isGamePlan } from "../../lib/api";
+import { Citations, collectSourceIds, type CitationProps } from "./citation-chips";
+import { GamePlanAnswer } from "./game-plan-answer";
 
 import type {
   AnswerPresentation,
   AnswerUiState,
+  LegacyAnswerPresentation,
   Chip,
   CitationSource,
-  SourceIds,
-  SourceKind,
 } from "../../lib/api";
 
-type AnswerPresentationProps = {
+export type AnswerPresentationProps = {
   presentation: AnswerPresentation;
   sources: CitationSource[];
   uiState?: AnswerUiState;
@@ -59,15 +61,6 @@ const LEGACY_TYPE: Record<Chip, LegacyStatus> = {
   ineligible: "blocker",
 };
 
-// Guideline citations first and lender overlays last, as before the source kinds.
-const KIND_ORDER: Record<SourceKind, number> = {
-  guideline: 0,
-  comparison: 1,
-  calculation: 2,
-  practice: 3,
-  overlay: 4,
-};
-
 type IconType = LegacyStatus | "notfound" | Chip;
 
 function StatusIcon({ type }: { type: IconType }) {
@@ -83,67 +76,12 @@ function StatusIcon({ type }: { type: IconType }) {
   </svg>;
 }
 
-type StatusItem = AnswerPresentation["statuses"][number];
+type StatusItem = LegacyAnswerPresentation["statuses"][number];
 
 function legacyType(item: StatusItem): LegacyStatus {
   return item.type ?? (item.chip ? LEGACY_TYPE[item.chip] : "fixable");
 }
 
-function uniqueSourceIds(ids: number[]) {
-  return [...new Set(ids.filter(Number.isInteger))];
-}
-
-function collectSourceIds(value: unknown, output: number[] = []): number[] {
-  if (Array.isArray(value)) {
-    value.forEach((item) => collectSourceIds(item, output));
-  } else if (value && typeof value === "object") {
-    const record = value as Record<string, unknown>;
-    if (Array.isArray(record.source_ids)) {
-      output.push(...record.source_ids.filter((id): id is number => Number.isInteger(id)));
-    }
-    Object.values(record).forEach((item) => collectSourceIds(item, output));
-  }
-  return uniqueSourceIds(output);
-}
-
-function fullSourceLabel(source: CitationSource) {
-  const kind = sourceKind(source);
-  const parts = [
-    kind === "guideline" ? null : SOURCE_KIND_LABELS[kind],
-    source.sub_section_id || source.section_id || source.title,
-    source.doc_name,
-    source.page_number ? `p. ${source.page_number}` : null,
-  ].filter((part, index, values): part is string => Boolean(part) && values.indexOf(part) === index);
-  return parts.join(" · ") || "Source";
-}
-
-type CitationProps = SourceIds & {
-  byIndex: Map<number, CitationSource>;
-  selectedSource: number | null;
-  onSelect: (source: CitationSource) => void;
-  inline?: boolean;
-};
-
-function Citations({ source_ids, byIndex, selectedSource, onSelect, inline = false }: CitationProps) {
-  const matched = distinctSources(uniqueSourceIds(source_ids), byIndex)
-    .sort((a, b) => KIND_ORDER[sourceKind(a)] - KIND_ORDER[sourceKind(b)] || a.index - b.index);
-
-  if (!matched.length) return null;
-  const Wrapper = inline ? "span" : "div";
-  return <Wrapper className={`cv-cites${inline ? " cv-cites--inline" : ""}`}>
-    {matched.map((source) => {
-      const kind = sourceKind(source);
-      return <button
-        key={source.index}
-        type="button"
-        className={`cv-cite cv-cite--${kind === "guideline" ? "source" : `${kind} cv-cite--labeled`}`}
-        aria-pressed={selectedSource === source.index}
-        title={fullSourceLabel(source)}
-        onClick={() => onSelect(source)}
-      >{kind !== "guideline" && <><span className="cv-cite__kind">{SOURCE_KIND_LABELS[kind]}</span><span className="cv-cite__sep">{" · "}</span></>}<span className="cv-cite__label">{citationLabel(source)}</span></button>;
-    })}
-  </Wrapper>;
-}
 
 function ChipBadge({ chip }: { chip: Chip }) {
   return <span className={`cv-badge cv-chip cv-chip--${chip}`}><StatusIcon type={chip} />{CHIP_LABELS[chip]}</span>;
@@ -156,7 +94,7 @@ function Bullets({ items }: { items: string[] }) {
 }
 
 function StepDetails({ step, citationProps }: {
-  step: AnswerPresentation["steps"][number];
+  step: LegacyAnswerPresentation["steps"][number];
   citationProps: Omit<CitationProps, "source_ids">;
 }) {
   return <>
@@ -167,13 +105,21 @@ function StepDetails({ step, citationProps }: {
   </>;
 }
 
-export function AnswerPresentationView({
+/** New answers use the Game Plan layout; answers saved before it keep their original layout. */
+export function AnswerPresentationView(props: AnswerPresentationProps) {
+  const { presentation } = props;
+  return isGamePlan(presentation)
+    ? <GamePlanAnswer {...props} presentation={presentation} />
+    : <LegacyAnswerView {...props} presentation={presentation} />;
+}
+
+function LegacyAnswerView({
   presentation,
   sources,
   uiState = EMPTY_UI_STATE,
   onUiStateChange,
   onCitationSelect,
-}: AnswerPresentationProps) {
+}: AnswerPresentationProps & { presentation: LegacyAnswerPresentation }) {
   const reactId = useId();
   const anchorPrefix = `cv-${reactId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const [localState, setLocalState] = useState<AnswerUiState>(uiState);

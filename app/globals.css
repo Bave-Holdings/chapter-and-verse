@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./cv-answer.css";
+@import "./game-plan.css";
 
 :root {
   --background: #ffffff;

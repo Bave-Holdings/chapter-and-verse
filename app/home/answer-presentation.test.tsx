@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { AnswerPresentation, CitationSource } from "../../lib/api";
+import type { LegacyAnswerPresentation, CitationSource } from "../../lib/api";
 import { AnswerPresentationView } from "./answer-presentation";
 
 const source: CitationSource = {
@@ -14,7 +14,7 @@ const source: CitationSource = {
   citation_url: "/api/v1/documents/doc-1/file#page=12",
 };
 
-const presentation: AnswerPresentation = {
+const presentation: LegacyAnswerPresentation = {
   scope: { label: "Mortgage › Conventional", detail: "Selling Guide", not_found: false },
   verdict: { type: "fixable", kicker: "Verdict", text: "Possibly doable", reason: "Check the details.", source_ids: [1] },
   borrower_script: "Please send the requested documents.",
@@ -38,7 +38,7 @@ const presentation: AnswerPresentation = {
   verify_line: "Verify against the current guide.",
 };
 
-function shortAnswer(overrides: Partial<AnswerPresentation> = {}): AnswerPresentation {
+function shortAnswer(overrides: Partial<LegacyAnswerPresentation> = {}): LegacyAnswerPresentation {
   return {
     ...presentation,
     borrower_script: null,
@@ -273,7 +273,7 @@ describe("AnswerPresentationView", () => {
     const calculation: CitationSource = { ...practice, index: 5, doc_name: "Chapter & Verse calculator", section_id: "Borrower calculations", kind: "calculation" };
     const sources = [source, practice, overlay, comparison, calculation];
 
-    const scenario = (overrides: Partial<AnswerPresentation> = {}): AnswerPresentation => shortAnswer({
+    const scenario = (overrides: Partial<LegacyAnswerPresentation> = {}): LegacyAnswerPresentation => shortAnswer({
       answer_kind: "borrower_scenario",
       verdict: { type: "fixable", kicker: "Eligibility Outlook", text: "The salary works; the bonus waits.", reason: "", source_ids: [1] },
       outlook: { chip: "open", label: "Pending: relocation distance", basis: "Based on HUD 4000.1 and the facts provided. Not a credit decision.", items: ["Departing residence"] },

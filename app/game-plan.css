@@ -1,0 +1,412 @@
+/* =========================================================
+   Chapter & Verse: Game Plan answer layout
+   Source: "Chapter & Verse – Answer Format Spec" (Nov 27, 2026).
+   Color carries meaning: teal = the deal is in good shape, berry = someone
+   has to act, blue = routine paperwork. Never red; it reads as a rejection.
+   ========================================================= */
+
+.cv-gp {
+  --gp-font-heading: var(--font-jakarta), "Plus Jakarta Sans", var(--font-inter), Inter, sans-serif;
+  --gp-font-body: var(--font-inter), Inter, "Helvetica Neue", Arial, sans-serif;
+
+  /* Status badges (solid fill, white text) */
+  --gp-teal: #0F766E;
+  --gp-berry: #9D174D;
+  --gp-blue: #1D4ED8;
+  --gp-navy: #1E3A8A;
+
+  /* Section boxes */
+  --gp-plan-bg: #FEF7D6;   --gp-plan-border: #E8C547; --gp-plan-title: #7A4A00; --gp-plan-dot: #D97706;
+  --gp-items-title: #4338CA; --gp-items-dot: #6366F1;
+  --gp-card-border: #E5E7EB; --gp-card-title: #111318;
+  --gp-steps-title: #0F766E; --gp-steps-dot: #14B8A6;
+  --gp-talk-bg: #0F1115;   --gp-talk-title: #E5E7EB;  --gp-talk-green: #2BD18A;
+  --gp-docs-title: #6D28D9; --gp-docs-dot: #8B5CF6;
+  --gp-confirm-bg: #EEF4FF; --gp-confirm-border: #C7D7FB;
+
+  /* Neutrals and buttons */
+  --gp-page: #F6F7F9;
+  --gp-text: #111318;
+  --gp-row-label: #374151;
+  --gp-muted: #6B7280;
+  --gp-divider: #EEF0F3;
+  --gp-chip-text: #374151; --gp-chip-bg: #F3F4F6; --gp-chip-border: #E5E7EB;
+  --gp-primary: #2BD18A;   --gp-primary-text: #0F1115;
+  --gp-secondary-border: #D1D5DB; --gp-secondary-text: #1A1D23;
+  --gp-num-bg: #1A1D23;
+
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  font-family: var(--gp-font-body);
+  color: var(--gp-text);
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.cv-gp *, .cv-gp *::before, .cv-gp *::after { box-sizing: border-box; }
+/* Zero-specificity resets, so each component's own spacing wins. */
+.cv-gp :where(p, h3, h4, ol, dl, dd, blockquote) { margin: 0; }
+
+/* 0. Header line and section links */
+.cv-gp-header {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gp-row-label);
+}
+
+.cv-gp-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -14px;
+}
+
+.cv-gp-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid var(--gp-card-border);
+  border-radius: 999px;
+  background: #FFFFFF;
+  color: var(--gp-secondary-text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.cv-gp-links a:hover { border-color: var(--gp-secondary-border); background: var(--gp-page); }
+.cv-gp-links a:focus-visible { outline: 2px solid var(--gp-items-dot); outline-offset: 2px; }
+
+/* Section labels: 10px colored dot, uppercase Inter 15/800 */
+.cv-gp-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.cv-gp-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-family: var(--gp-font-body);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cv-gp-label--items { color: var(--gp-items-title); }
+.cv-gp-label--items .cv-gp-dot { background: var(--gp-items-dot); }
+.cv-gp-label--steps { color: var(--gp-steps-title); }
+.cv-gp-label--steps .cv-gp-dot { background: var(--gp-steps-dot); }
+.cv-gp-label--talk { color: var(--gp-talk-title); }
+.cv-gp-label--talk .cv-gp-dot { background: var(--gp-talk-green); }
+.cv-gp-label--docs { color: var(--gp-docs-title); }
+.cv-gp-label--docs .cv-gp-dot { background: var(--gp-docs-dot); }
+
+/* Badges: pills, solid fill, white text, Inter 14-15/700 */
+.cv-gp-badge,
+.cv-gp-status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  font-family: var(--gp-font-body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cv-gp-status { padding: 8px 16px; font-size: 15px; }
+.cv-gp-status--very_workable { background: var(--gp-teal); }
+.cv-gp-status--workable_with_changes { background: var(--gp-berry); }
+.cv-gp-status--needs_review { background: var(--gp-navy); }
+.cv-gp-badge--action_needed { background: var(--gp-berry); }
+.cv-gp-badge--paperwork { background: var(--gp-blue); }
+.cv-gp-badge--confirm { background: var(--gp-navy); }
+.cv-gp-badge--small { padding: 3px 10px; font-size: 12px; }
+.cv-gp-icon { width: 16px; height: 16px; }
+
+/* 1. The Game Plan (yellow) */
+.cv-gp-plan {
+  padding: 28px 32px;
+  border: 1px solid var(--gp-plan-border);
+  border-radius: 16px;
+  background: var(--gp-plan-bg);
+}
+
+.cv-gp-plan__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.cv-gp-plan__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gp-plan-title);
+  font-family: var(--gp-font-heading);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.cv-gp-plan__title .cv-gp-dot { background: var(--gp-plan-dot); }
+
+.cv-gp-plan__headline {
+  font-family: var(--gp-font-heading);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cv-gp-plan__lead { margin-top: 14px; color: var(--gp-row-label); font-size: 16px; }
+
+.cv-gp-plan__lines {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.cv-gp-plan__lines li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  font-size: 16px;
+  font-weight: 480;
+  line-height: 1.5;
+}
+
+.cv-gp-plan__lines strong { font-weight: 700; }
+
+.cv-gp-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: var(--gp-num-bg);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* 2. Item Details (white cards) */
+.cv-gp-section { display: flex; flex-direction: column; gap: 14px; }
+.cv-gp-section > .cv-gp-label { margin-bottom: 0; }
+
+.cv-gp-card {
+  padding: 22px 26px;
+  border: 1px solid var(--gp-card-border);
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+
+.cv-gp-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--gp-divider);
+}
+
+.cv-gp-card__title {
+  color: var(--gp-card-title);
+  font-family: var(--gp-font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.cv-gp-rows { display: flex; flex-direction: column; }
+
+.cv-gp-row {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--gp-divider);
+}
+
+.cv-gp-row:last-child { border-bottom: 0; }
+
+.cv-gp-row dt {
+  padding-top: 3px;
+  color: var(--gp-row-label);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cv-gp-row dd { font-size: 16px; font-weight: 480; line-height: 1.55; }
+.cv-gp-row--practice dt { color: var(--gp-teal); }
+.cv-gp-row--discretion dt { color: var(--gp-navy); }
+
+/* Citations: small grey chips at the bottom of the card */
+.cv-gp-card .cv-cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+
+.cv-gp-card .cv-cite {
+  border: 1px solid var(--gp-chip-border);
+  border-radius: 999px;
+  background: var(--gp-chip-bg);
+  color: var(--gp-chip-text);
+  font-family: var(--gp-font-body);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* 3 and 5. White boxes: Next Steps, Documents Checklist */
+.cv-gp-box {
+  padding: 22px 26px;
+  border: 1px solid var(--gp-card-border);
+  border-radius: 14px;
+  background: #FFFFFF;
+}
+
+.cv-gp-steps { display: grid; gap: 4px; padding: 0; list-style: none; }
+
+.cv-gp-steps li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--gp-divider);
+  font-size: 15px;
+  font-weight: 480;
+}
+
+.cv-gp-steps li:last-child { border-bottom: 0; }
+.cv-gp-steps input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--gp-teal); }
+.cv-gp-steps label { cursor: pointer; }
+.cv-gp-steps li.is-done label { color: var(--gp-muted); text-decoration: line-through; }
+
+.cv-gp-table-wrap { overflow-x: auto; }
+
+.cv-gp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-weight: 480;
+}
+
+.cv-gp-table th {
+  padding: 8px 10px 8px 0;
+  border-bottom: 1px solid var(--gp-card-border);
+  color: var(--gp-row-label);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.cv-gp-table td {
+  padding: 10px 10px 10px 0;
+  border-bottom: 1px solid var(--gp-divider);
+  vertical-align: top;
+}
+
+.cv-gp-table tr:last-child td { border-bottom: 0; }
+.cv-gp-table__detail { display: block; margin-top: 4px; color: var(--gp-muted); font-size: 13px; }
+.cv-gp-muted { color: var(--gp-muted); font-size: 13px; }
+
+/* 4. Buyer Talking Points (black) */
+.cv-gp-talk {
+  padding: 28px 32px;
+  border-radius: 16px;
+  background: var(--gp-talk-bg);
+  color: #FFFFFF;
+}
+
+.cv-gp-talk__block + .cv-gp-talk__block { margin-top: 18px; }
+
+.cv-gp-talk__head {
+  margin-bottom: 6px;
+  color: var(--gp-talk-green);
+  font-family: var(--gp-font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cv-gp-talk blockquote {
+  padding: 0;
+  border: 0;
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.cv-gp-talk .cv-gp-btn { margin-top: 22px; }
+
+/* Buttons: at least 44px tall */
+.cv-gp-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+.cv-gp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: var(--gp-font-body);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cv-gp-btn--primary { background: var(--gp-primary); color: var(--gp-primary-text); }
+.cv-gp-btn--secondary { border-color: var(--gp-secondary-border); background: #FFFFFF; color: var(--gp-secondary-text); }
+.cv-gp-btn:focus-visible { outline: 2px solid var(--gp-items-dot); outline-offset: 2px; }
+
+/* 6. Confirm first (light blue) */
+.cv-gp-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--gp-confirm-border);
+  border-radius: 14px;
+  background: var(--gp-confirm-bg);
+  color: var(--gp-text);
+  font-size: 16px;
+}
+
+/* 7. Footer */
+.cv-gp-footer { color: var(--gp-muted); font-size: 13px; font-weight: 400; }
+
+@media (max-width: 640px) {
+  .cv-gp-plan, .cv-gp-talk { padding: 22px 20px; }
+  .cv-gp-card, .cv-gp-box { padding: 18px 18px; }
+  .cv-gp-row { grid-template-columns: 1fr; gap: 4px; }
+  .cv-gp-plan__headline { font-size: 20px; }
+}
