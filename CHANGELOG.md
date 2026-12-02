@@ -1,5 +1,15 @@
 # Changelog
 
+## December 1, 2026
+
+### Game Plan Answer Layout (Answer Format Spec, Nov 27)
+
+- New answers render in the spec's order: header line, section links, The Game Plan (yellow, with a Very workable / Workable with changes / Needs review badge), Item Details cards (Rule, This file, Easy fix, Tip, Underwriter practice, Lender discretion), Next Steps checklist, Buyer Talking Points (black, Copy script), Documents Checklist table (Document · From · Item, Copy list, Email list to buyer), Confirm first, and the footer.
+- Item numbers and badge colors tie the plan lines, cards, talking points and document rows together. Citations appear only as grey chips under each card.
+- Colors, type (Plus Jakarta Sans headings, Inter body), radii, padding and 44px buttons follow the spec; no red anywhere.
+- Answers saved before this layout keep their original rendering.
+- Added unit coverage and a mocked-API browser test that also checks a new chat sends its question to a new chat id.
+
 ## September 24, 2026
 
 ### Authentication Entry and Preview

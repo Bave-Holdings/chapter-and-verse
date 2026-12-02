@@ -105,7 +105,9 @@ export type SourceIds = {
   source_ids: number[];
 };
 
-export type AnswerPresentation = {
+/** Answers saved before the Game Plan layout (Nov 2026). Still rendered as saved. */
+export type LegacyAnswerPresentation = {
+  format?: undefined;
   answer_kind?: "simple" | "borrower_scenario" | null;
   scope: {
     label: string;
@@ -159,6 +161,45 @@ export type AnswerPresentation = {
     passage: string;
   }>;
 };
+
+export type GamePlanStatus = "very_workable" | "workable_with_changes" | "needs_review";
+
+/**
+ * Chapter & Verse Answer Format Spec (Nov 27, 2026): header line, The Game Plan,
+ * Item Details, Next Steps, Buyer Talking Points, Documents Checklist, Confirm first,
+ * footer. Item numbers are 1-based positions in `items` and tie every section together.
+ */
+export type GamePlanPresentation = {
+  format: "game_plan";
+  answer_kind: "simple" | "borrower_scenario";
+  header: string;
+  status: GamePlanStatus;
+  headline: string;
+  plan: Array<{ lead: string; text: string }>;
+  items: Array<SourceIds & {
+    name: string;
+    short_name: string;
+    badge: "action_needed" | "paperwork";
+    rule: string;
+    this_file: string;
+    easy_fix: string;
+    tip?: string | null;
+    underwriter_practice?: string | null;
+    lender_discretion?: string | null;
+  }>;
+  next_steps: Array<{ text: string; item?: number | null }>;
+  talking_points: Array<{ item: number; heading: string; quote: string }>;
+  documents: Array<{ document: string; provider: string; item?: number | null; detail?: string | null }>;
+  confirm_first?: string | null;
+  footer: string;
+  citation_passages?: Array<{ source_id: number; claim: string; passage: string }>;
+};
+
+export type AnswerPresentation = LegacyAnswerPresentation | GamePlanPresentation;
+
+export function isGamePlan(presentation: AnswerPresentation | null | undefined): presentation is GamePlanPresentation {
+  return presentation?.format === "game_plan";
+}
 
 export type AnswerUiState = {
   completed_step_ids: string[];
