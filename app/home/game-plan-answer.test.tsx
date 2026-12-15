@@ -91,9 +91,9 @@ describe("Game Plan answer layout", () => {
 
     expect(within(article).getByText(plan.header)).toBeInTheDocument();
     const titles = Array.from(article.querySelectorAll("h3")).map((node) => node.textContent);
-    expect(titles).toEqual(["The Game Plan", "Item details", "Next steps · in order", "Buyer talking points", "Documents checklist"]);
+    expect(titles).toEqual(["Guidance", "Item details", "Next steps · in order", "Borrower talking points", "Documents checklist"]);
     expect(within(screen.getByRole("navigation", { name: "Jump to section" })).getAllByRole("link").map((link) => link.textContent))
-      .toEqual(["The Game Plan", "Item Details", "Next Steps", "Buyer Talking Points", "Documents Checklist", "Confirm first"]);
+      .toEqual(["Guidance", "Item Details", "Next Steps", "Borrower Talking Points", "Documents Checklist", "Confirm first"]);
 
     // Lead with the plan, not a status: the badge is one of the spec's three values.
     expect(screen.getByText("Very workable")).toHaveClass("cv-gp-status--very_workable");
@@ -120,7 +120,7 @@ describe("Game Plan answer layout", () => {
     render(<AnswerPresentationView presentation={plan} sources={[source, practice]} onCitationSelect={onCitationSelect} />);
     const card = screen.getByRole("heading", { name: "2 · Seller credit" }).closest(".cv-gp-card") as HTMLElement;
     expect(Array.from(card.querySelectorAll("dt")).map((node) => node.textContent))
-      .toEqual(["Rule", "This file", "Easy fix", "Underwriter practice", "Lender discretion"]);
+      .toEqual(["Rule", "This file", "What to do", "Underwriter practice", "Lender discretion"]);
     expect(card).not.toHaveTextContent(/\[\d+\]/);
 
     const chips = within(card).getAllByRole("button");
@@ -130,6 +130,22 @@ describe("Game Plan answer layout", () => {
     ]);
     fireEvent.click(chips[0]);
     expect(onCitationSelect).toHaveBeenCalledWith(source, expect.arrayContaining([source, practice]));
+  });
+
+  it("shows an exception after What to do, labeled, only when the card has one", () => {
+    // Client, 2026-12-08: the rule, what fails, the normal fix, and only then the exceptions.
+    const withException = {
+      ...plan,
+      items: plan.items.map((item, index) => index === 0
+        ? { ...item, exception: "A repair escrow only when the work cannot be finished before closing." }
+        : item),
+    };
+    render(<AnswerPresentationView presentation={withException} sources={[source, practice]} />);
+    const first = screen.getByRole("heading", { name: "1 · Condo approval" }).closest(".cv-gp-card") as HTMLElement;
+    const labels = Array.from(first.querySelectorAll("dt")).map((node) => node.textContent);
+    expect(labels.indexOf("Exception")).toBe(labels.indexOf("What to do") + 1);
+    const second = screen.getByRole("heading", { name: "2 · Seller credit" }).closest(".cv-gp-card") as HTMLElement;
+    expect(Array.from(second.querySelectorAll("dt")).map((node) => node.textContent)).not.toContain("Exception");
   });
 
   it("keeps next-step progress, copies the script and the document list, and emails the buyer", async () => {
@@ -188,7 +204,7 @@ describe("Game Plan answer layout", () => {
     const { container } = render(<AnswerPresentationView presentation={simple} sources={[source]} />);
     expect(container.querySelectorAll(".cv-gp-card")).toHaveLength(1);
     expect(screen.getByText("Applies when")).toBeInTheDocument();
-    expect(screen.queryByText("Buyer talking points")).not.toBeInTheDocument();
+    expect(screen.queryByText("Borrower talking points")).not.toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Jump to section" })).not.toBeInTheDocument();
     expect(screen.getByText("Based on HUD 4000.1. Not a credit decision.")).toBeInTheDocument();
@@ -197,5 +213,18 @@ describe("Game Plan answer layout", () => {
   it("uses berry for a deal that needs changes and never a rejection color", () => {
     render(<AnswerPresentationView presentation={{ ...plan, status: "workable_with_changes" as const }} sources={[source]} />);
     expect(screen.getByText("Workable with changes")).toHaveClass("cv-gp-status--workable_with_changes");
+  });
+
+  it("labels each item by its downside, including a rule lookup and a wait", () => {
+    const badges = ["met", "wait", "at_risk", "change_needed", "no_path"] as const;
+    const labels = ["Meets the rule", "Wait", "At risk", "Change needed", "No path"];
+    const items = badges.map((badge, index) => ({ ...plan.items[0], name: `Item ${index + 1}`, badge }));
+    const { container } = render(<AnswerPresentationView
+      presentation={{ ...plan, status: "needs_review" as const, items, plan: items.map(() => plan.plan[0]) }}
+      sources={[source]} />);
+    const shown = Array.from(container.querySelectorAll(".cv-gp-card .cv-gp-badge"));
+    expect(shown.map((badge) => badge.textContent)).toEqual(labels);
+    badges.forEach((badge, index) => expect(shown[index]).toHaveClass(`cv-gp-badge--${badge}`));
+    expect(screen.queryByText("Paperwork", { selector: ".cv-gp-card .cv-gp-badge" })).not.toBeInTheDocument();
   });
 });

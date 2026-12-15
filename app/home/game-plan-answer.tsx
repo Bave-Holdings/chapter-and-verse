@@ -10,13 +10,14 @@ import type {
   CitationSource,
   GamePlanPresentation,
   GamePlanStatus,
+  ItemBadge,
 } from "../../lib/api";
 
 /**
  * Chapter & Verse Answer Format Spec (Nov 27, 2026).
  *
- * Sections, in order: header line, section links, The Game Plan (yellow),
- * Item Details (white cards), Next Steps (checklist), Buyer Talking Points
+ * Sections, in order: header line, section links, Guidance (yellow),
+ * Item Details (white cards), Next Steps (checklist), Borrower Talking Points
  * (black), Documents Checklist (table), Confirm first (light blue), footer.
  * The first three are for the loan officer; talking points and documents are
  * buyer-facing. Item numbers tie every section together.
@@ -38,7 +39,17 @@ const STATUS_LABELS: Record<GamePlanStatus, string> = {
   needs_review: "Needs review",
 };
 
-const BADGE_LABELS = { action_needed: "Action needed", paperwork: "Paperwork" } as const;
+// Each item's badge says what it means for the deal, judged by its downside; the status
+// above follows the worst one (the backend sets it).
+const BADGE_LABELS: Record<ItemBadge, string> = {
+  met: "Meets the rule",
+  paperwork: "Paperwork",
+  action_needed: "Action needed",
+  wait: "Wait",
+  at_risk: "At risk",
+  change_needed: "Change needed",
+  no_path: "No path",
+};
 
 function CheckIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="cv-gp-icon">
@@ -91,10 +102,10 @@ export function GamePlanAnswer({
   };
 
   const sections = [
-    ["plan", "The Game Plan"],
+    ["plan", "Guidance"],
     ["items", "Item Details"],
     presentation.next_steps.length > 0 && ["steps", "Next Steps"],
-    presentation.talking_points.length > 0 && ["talk", "Buyer Talking Points"],
+    presentation.talking_points.length > 0 && ["talk", "Borrower Talking Points"],
     presentation.documents.length > 0 && ["docs", "Documents Checklist"],
     presentation.confirm_first && ["confirm", "Confirm first"],
   ].filter((section): section is string[] => Boolean(section));
@@ -144,7 +155,7 @@ export function GamePlanAnswer({
 
     <section className="cv-gp-plan" aria-labelledby={`${anchor}-plan`}>
       <div className="cv-gp-plan__top">
-        <h3 className="cv-gp-plan__title" id={`${anchor}-plan`}><span className="cv-gp-dot" aria-hidden="true" />The Game Plan</h3>
+        <h3 className="cv-gp-plan__title" id={`${anchor}-plan`}><span className="cv-gp-dot" aria-hidden="true" />Guidance</h3>
         <span className={`cv-gp-status cv-gp-status--${presentation.status}`}>
           {presentation.status === "very_workable" && <CheckIcon />}{STATUS_LABELS[presentation.status]}
         </span>
@@ -169,7 +180,8 @@ export function GamePlanAnswer({
         <dl className="cv-gp-rows">
           <Row label="Rule">{item.rule}</Row>
           <Row label={scenario ? "This file" : "Applies when"}>{item.this_file}</Row>
-          <Row label="Easy fix">{item.easy_fix}</Row>
+          <Row label="What to do">{item.easy_fix}</Row>
+          <Row label="Exception" tone="exception">{item.exception}</Row>
           <Row label="Tip">{item.tip}</Row>
           <Row label="Underwriter practice" tone="practice">{item.underwriter_practice}</Row>
           <Row label="Lender discretion" tone="discretion">{item.lender_discretion}</Row>
@@ -193,7 +205,7 @@ export function GamePlanAnswer({
     </section>}
 
     {presentation.talking_points.length > 0 && <section className="cv-gp-talk" aria-labelledby={`${anchor}-talk`}>
-      <SectionLabel id={`${anchor}-talk`} tone="talk">Buyer talking points</SectionLabel>
+      <SectionLabel id={`${anchor}-talk`} tone="talk">Borrower talking points</SectionLabel>
       {presentation.talking_points.map((point, index) => <div className="cv-gp-talk__block" key={`${point.item}-${index}`}>
         <h4 className="cv-gp-talk__head">{point.heading}</h4>
         <blockquote>&ldquo;{point.quote}&rdquo;</blockquote>

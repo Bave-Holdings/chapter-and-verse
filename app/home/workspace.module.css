@@ -474,6 +474,9 @@
 .composer button:disabled { opacity: .6; }
 .composer button:hover:not(:disabled) { background: #31dda4; }
 .composerNote { margin: 8px 6px 0; color: #6d7891; font-size: 11px; line-height: 17px; text-align: center; }
+.borrowerNote { margin: 8px 6px 0; color: #4a5568; font-size: 12px; line-height: 18px; text-align: center; }
+.borrowerNote button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.borrowerNote button:disabled { cursor: default; opacity: .5; }
 .outgoing { margin-top: 28px; }
 .outgoing .messageBubble { position: relative; background: #04121b; border-radius: 16px 16px 0 16px; }
 .userMessageHeader { position: absolute; right: 0; bottom: calc(100% + 8px); left: 0; overflow: hidden; color: #151b2b; font-size: 11px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }

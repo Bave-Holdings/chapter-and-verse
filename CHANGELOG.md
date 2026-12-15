@@ -1,5 +1,31 @@
 # Changelog
 
+## December 16, 2026
+
+### Item Badges Follow the Downside
+
+- Item cards can now show seven badges, judged by what happens to the deal if the item goes wrong: **Meets the rule** (teal; a rule lookup or a rule the stated facts already meet), **Paperwork** (blue), **Action needed** (berry), **Wait** (navy), **At risk** (amber; for example cash saved at home with no paper trail), **Change needed** (violet) and **No path** (slate). Still no red.
+- Before, every card was Action needed or Paperwork, so a rule lookup or a two-month wait showed "Paperwork" (client feedback).
+- The Guidance status now comes from the backend's worst item, so an at-risk item can no longer sit under "Very workable". Answers saved earlier keep their old badges and render as before.
+
+## December 9, 2026
+
+### Client Label Changes
+
+- The Game Plan section is now **Guidance** (yellow card title and section link).
+- The item card row **Easy fix** is now **What to do**. "Next Steps" was not used for the row because it already names the checklist section.
+- **Buyer Talking Points** is now **Borrower Talking Points**.
+- Saved answers show the new labels too, because the labels come from the frontend, not the stored answer.
+
+## December 8, 2026
+
+### One Chat per Borrower
+
+- Once a Fannie Mae or FHA conversation has started, a line above the composer says one chat is one borrower (earlier facts in the chat carry into the next answer), with a "start a new chat" link for a different borrower.
+- General policy questions now come back from the backend as a short Markdown answer instead of a Game Plan (`analysis.presentation_status = "short_answer"`). They render in the Game Plan's yellow card with no heading or status: the direct answer first in large bold, then the bullets and the footer.
+- Game Plan item cards show an optional **Exception** row right after Easy fix (berry label), so an exception never reads as the normal fix. Cards saved before it have none.
+- Inline citations show the section code ("II.D.3.g", or "Underwriter practice" for non-handbook sources) instead of the source number, with the full section title on hover. Markers in a row that point at the same section show one chip. Before, "[11][12]" read as "1112" and could not be traced to a section.
+
 ## December 1, 2026
 
 ### Game Plan Answer Layout (Answer Format Spec, Nov 27)

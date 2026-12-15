@@ -13,21 +13,45 @@ import styles from "./workspace.module.css";
 type MarkdownMessageProps = {
   content: string;
   sources: CitationSource[];
+  // A general policy question's short answer: shown in the Game Plan's yellow card, no headings.
+  shortAnswer?: boolean;
   onCitationSelect?: (
     source: CitationSource,
     visibleSources: CitationSource[],
   ) => void;
 };
 
-function withCitationLinks(markdown: string) {
-  return markdown.replace(/\[(\d+)\](?!\s*\()/g, "[$1](#citation-$1)");
+// One run of adjacent markers, "[11][12]" or "[3] [7]", but not a Markdown link "[1](...)".
+const MARKER_RUN = /(?:[ \t]*\[\d+\](?![ \t]*\())+/g;
+
+/** "[11][12]" becomes one citation link per distinct section, separated by spaces. */
+function withCitationLinks(markdown: string, byIndex: Map<number, CitationSource>) {
+  return markdown.replace(MARKER_RUN, (run) => {
+    const seen = new Set<number>();
+    const links = Array.from(run.matchAll(/\[(\d+)\]/g), (match) => Number(match[1]))
+      .filter((index) => {
+        const section = byIndex.get(index)?.index ?? index;
+        if (seen.has(section)) return false;
+        seen.add(section);
+        return true;
+      })
+      .map((index) => `[${index}](#citation-${index})`);
+    return `${run.match(/^[ \t]*/)?.[0] ?? ""}${links.join(" ")}`;
+  });
+}
+
+/** The chip text: the section code ("II.D.3.g"), or the source kind when it is not the handbook. */
+function chipLabel(source: CitationSource) {
+  const kind = sourceKind(source);
+  if (kind !== "guideline") return SOURCE_KIND_LABELS[kind];
+  return citationLabel(source).split(/\s*:\s*/)[0] || citationLabel(source);
 }
 
 function citedIndexes(markdown: string) {
   return new Set(Array.from(markdown.matchAll(/\[(\d+)\](?!\s*\()/g), (match) => Number(match[1])));
 }
 
-export function MarkdownMessage({ content, sources, onCitationSelect }: MarkdownMessageProps) {
+export function MarkdownMessage({ content, sources, shortAnswer = false, onCitationSelect }: MarkdownMessageProps) {
   const [highlighted, setHighlighted] = useState<number | null>(null);
   const sourceList = useRef<HTMLDivElement>(null);
   const cited = citedIndexes(content);
@@ -43,26 +67,30 @@ export function MarkdownMessage({ content, sources, onCitationSelect }: Markdown
     onCitationSelect?.(source, citedSources);
   }
 
+  const markdown = (
+    <div className={`${styles.markdown}${shortAnswer ? " cv-short__body" : ""}`}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          a({ href, children }: { href?: string; children?: ReactNode }) {
+            const match = href?.match(/^#citation-(\d+)$/);
+            if (match) {
+              const index = Number(match[1]);
+              const source = byIndex.get(index);
+              return <button type="button" className={styles.citationButton} disabled={!source} onClick={() => citation(index)} aria-label={`Show source ${index}`} title={source ? citationLabel(source) : undefined}>{source ? chipLabel(source) : children}</button>;
+            }
+            return <MessageLink href={href}>{children}</MessageLink>;
+          },
+        }}
+      >
+        {withCitationLinks(content, byIndex)}
+      </ReactMarkdown>
+    </div>
+  );
+
   return (
     <>
-      <div className={styles.markdown}>
-        <ReactMarkdown
-          remarkPlugins={[remarkGfm]}
-          components={{
-            a({ href, children }: { href?: string; children?: ReactNode }) {
-              const match = href?.match(/^#citation-(\d+)$/);
-              if (match) {
-                const index = Number(match[1]);
-                const exists = byIndex.has(index);
-                return <button type="button" className={styles.citationButton} disabled={!exists} onClick={() => citation(index)} aria-label={`Show source ${index}`}>{children}</button>;
-              }
-              return <MessageLink href={href}>{children}</MessageLink>;
-            },
-          }}
-        >
-          {withCitationLinks(content)}
-        </ReactMarkdown>
-      </div>
+      {shortAnswer ? <div className="cv-gp cv-short"><section className="cv-gp-plan" aria-label="Answer">{markdown}</section></div> : markdown}
       {citedSources.length > 0 && (
         <div className={styles.sourceList} aria-label="Sources" ref={sourceList}>
           {citedSources.map((source) => (

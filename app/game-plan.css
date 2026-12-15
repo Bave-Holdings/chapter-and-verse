@@ -2,7 +2,8 @@
    Chapter & Verse: Game Plan answer layout
    Source: "Chapter & Verse – Answer Format Spec" (Nov 27, 2026).
    Color carries meaning: teal = the deal is in good shape, berry = someone
-   has to act, blue = routine paperwork. Never red; it reads as a rejection.
+   has to act, blue = routine paperwork, navy = wait, amber = at risk,
+   violet = change needed, slate = no path. Never red; it reads as a rejection.
    ========================================================= */
 
 .cv-gp {
@@ -14,6 +15,10 @@
   --gp-berry: #9D174D;
   --gp-blue: #1D4ED8;
   --gp-navy: #1E3A8A;
+  /* Item downsides (2026-12-16): at risk, change needed, no path. Still never red. */
+  --gp-amber: #B45309;
+  --gp-violet: #6D28D9;
+  --gp-slate: #374151;
 
   /* Section boxes */
   --gp-plan-bg: #FEF7D6;   --gp-plan-border: #E8C547; --gp-plan-title: #7A4A00; --gp-plan-dot: #D97706;
@@ -134,8 +139,13 @@
 .cv-gp-status--very_workable { background: var(--gp-teal); }
 .cv-gp-status--workable_with_changes { background: var(--gp-berry); }
 .cv-gp-status--needs_review { background: var(--gp-navy); }
+.cv-gp-badge--met { background: var(--gp-teal); }
 .cv-gp-badge--action_needed { background: var(--gp-berry); }
 .cv-gp-badge--paperwork { background: var(--gp-blue); }
+.cv-gp-badge--wait { background: var(--gp-navy); }
+.cv-gp-badge--at_risk { background: var(--gp-amber); }
+.cv-gp-badge--change_needed { background: var(--gp-violet); }
+.cv-gp-badge--no_path { background: var(--gp-slate); }
 .cv-gp-badge--confirm { background: var(--gp-navy); }
 .cv-gp-badge--small { padding: 3px 10px; font-size: 12px; }
 .cv-gp-icon { width: 16px; height: 16px; }
@@ -264,6 +274,7 @@
 .cv-gp-row dd { font-size: 16px; font-weight: 480; line-height: 1.55; }
 .cv-gp-row--practice dt { color: var(--gp-teal); }
 .cv-gp-row--discretion dt { color: var(--gp-navy); }
+.cv-gp-row--exception dt { color: var(--gp-berry); }
 
 /* Citations: small grey chips at the bottom of the card */
 .cv-gp-card .cv-cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
@@ -410,3 +421,15 @@
   .cv-gp-row { grid-template-columns: 1fr; gap: 4px; }
   .cv-gp-plan__headline { font-size: 20px; }
 }
+
+/* Short answer to a general policy question: the Game Plan's yellow card, no heading or status. */
+.cv-short .cv-gp-plan { display: grid; gap: 12px; }
+.cv-short__body > p:first-child {
+  font-family: var(--gp-font-heading);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.cv-short__body > ul { margin: 0; padding-left: 20px; list-style: disc; }
+.cv-short__body > ul li + li { margin-top: 6px; }
+.cv-short__body > p:last-child:has(> em:only-child) { color: var(--gp-muted); font-size: 13px; }

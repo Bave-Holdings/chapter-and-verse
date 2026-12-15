@@ -101,7 +101,7 @@ test("the Game Plan answer renders in the spec's order and a new chat is a new b
   const answer = page.getByRole("article", { name: "Answer" });
   await expect(answer).toBeVisible();
   await expect(answer.locator("h3")).toHaveText([
-    "The Game Plan", "Item details", "Next steps · in order", "Buyer talking points", "Documents checklist",
+    "Guidance", "Item details", "Next steps · in order", "Borrower talking points", "Documents checklist",
   ]);
   await expect(answer.getByText("Very workable", { exact: true })).toBeVisible();
   await expect(answer.locator(".cv-gp-plan__lines li")).toHaveCount(3);
