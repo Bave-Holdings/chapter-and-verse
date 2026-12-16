@@ -429,8 +429,8 @@ describe("KnowledgeWorkspace integration", () => {
     const citation = await screen.findByRole("button", { name: "Show source 1" });
     expect(mocks.createChat).toHaveBeenCalledWith("mortgage_guidelines");
     expect(screen.getByRole("img", { name: "Chapter & Verse" })).toHaveAttribute("src", "/chapter-verse-mark.svg");
-    expect(screen.getByRole("log")).toHaveTextContent("Answer 1");
-    expect(screen.getByRole("log")).not.toHaveTextContent("Answer 1Answer 1");
+    expect(screen.getByRole("log")).toHaveTextContent("Answer A1");
+    expect(screen.getByRole("log")).not.toHaveTextContent("Answer A1Answer A1");
     fireEvent.click(citation);
     expect(screen.getByRole("complementary", { name: "Citation details" })).toHaveTextContent("The applicable rule.");
     fireEvent.click(screen.getByRole("button", { name: "Close citation details" }));
@@ -512,6 +512,25 @@ describe("KnowledgeWorkspace integration", () => {
     expect(screen.getByText(/AUS: Refer/)).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem("cv:aus-findings") ?? "{}")).toEqual({ "chat-aus": "refer" });
     window.localStorage.removeItem("cv:aus-findings");
+  });
+
+  it("advises one chat per borrower once a mortgage conversation starts, and starts a new chat from it", async () => {
+    mocks.createChat.mockResolvedValue(fhaChat);
+    mocks.stream.mockImplementation(async (_question, _chatId, handlers) => {
+      handlers.onEvent({ event: "done", data: { status: "answered", answer: "FHA looks at two years.", sources: [] } });
+    });
+    render(<KnowledgeWorkspace categoryMode initialAgentSlug="fha" />);
+    const input = await screen.findByRole("textbox", { name: "Write a message" });
+    expect(screen.queryByText(/One chat per borrower/)).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "How many years of employment history does FHA require?" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByText(/One chat per borrower/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "start a new chat" }));
+    await waitFor(() => expect(screen.queryByText("FHA looks at two years.")).not.toBeInTheDocument());
+    expect(screen.queryByText(/One chat per borrower/)).not.toBeInTheDocument();
+    expect(mocks.push).toHaveBeenCalledWith("/category/fha", { scroll: false });
   });
 
   it("cancels an in-flight response and exposes a retry action", async () => {

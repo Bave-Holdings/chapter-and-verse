@@ -165,6 +165,19 @@ export type LegacyAnswerPresentation = {
 export type GamePlanStatus = "very_workable" | "workable_with_changes" | "needs_review";
 
 /**
+ * What an item means for the deal, judged by its downside (2026-12-16). The status
+ * follows the worst item. Answers saved earlier use only action_needed and paperwork.
+ */
+export type ItemBadge =
+  | "met"
+  | "paperwork"
+  | "action_needed"
+  | "wait"
+  | "at_risk"
+  | "change_needed"
+  | "no_path";
+
+/**
  * Chapter & Verse Answer Format Spec (Nov 27, 2026): header line, The Game Plan,
  * Item Details, Next Steps, Buyer Talking Points, Documents Checklist, Confirm first,
  * footer. Item numbers are 1-based positions in `items` and tie every section together.
@@ -179,10 +192,12 @@ export type GamePlanPresentation = {
   items: Array<SourceIds & {
     name: string;
     short_name: string;
-    badge: "action_needed" | "paperwork";
+    badge: ItemBadge;
     rule: string;
     this_file: string;
     easy_fix: string;
+    // An exception to the rule, after the normal fix (answers before 2026-12-08 have none).
+    exception?: string | null;
     tip?: string | null;
     underwriter_practice?: string | null;
     lender_discretion?: string | null;

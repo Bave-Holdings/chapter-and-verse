@@ -54,6 +54,8 @@ type UiMessage = {
   presentation?: AnswerPresentation | null;
   uiState?: AnswerUiState;
   ausFinding?: AusFinding | null;
+  // A general policy question's short answer (backend presentation_status "short_answer").
+  shortAnswer?: boolean;
 };
 type ConversationScrollRequest =
   | { mode: "bottom" }
@@ -193,6 +195,7 @@ function messageFromApi(message: ChatMessage): UiMessage {
     auditId: message.audit_id,
     presentation: message.presentation ?? null,
     ausFinding: isAusFinding(message.analysis?.aus_finding) ? message.analysis.aus_finding : null,
+    shortAnswer: message.analysis?.presentation_status === "short_answer",
     uiState: message.ui_state ?? {
       completed_step_ids: [],
       checked_document_ids: [],
@@ -748,6 +751,7 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
               id: result.message_id ?? message.id,
               content: receivedText ? message.content : (result.answer ?? message.content),
               presentation: result.presentation ?? message.presentation ?? null,
+              shortAnswer: result.analysis?.presentation_status === "short_answer",
               sources: result.sources ?? message.sources,
               auditId: result.audit_id,
               status: result.status,
@@ -1025,7 +1029,7 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
             {loadingChat && <p className={styles.emptyState}>Loading conversation…</p>}
             {messages.map((message) => <div key={message.id} data-message-id={message.id} className={`${styles.messageRow} ${message.role === "user" ? styles.outgoing : styles.incoming}`}>
               {message.role === "assistant" && <span className={styles.chatAvatar}><Image src="/chapter-verse-mark.svg" alt="Chapter & Verse" width={28} height={28} /><i /></span>}
-              <div className={`${styles.messageBubble} ${message.presentation ? styles.structuredBubble : ""} ${message.role === "assistant" && message.streaming && !message.content && !message.presentation ? styles.pendingBubble : ""}`}>
+              <div className={`${styles.messageBubble} ${message.presentation || message.shortAnswer ? styles.structuredBubble : ""} ${message.role === "assistant" && message.streaming && !message.content && !message.presentation ? styles.pendingBubble : ""}`}>
                 {message.role === "user" && <span className={styles.userMessageHeader}>{displayUserName(user)} · {selectedAgentName} · {formatTime(message.createdAt)}{message.ausFinding && <> · AUS: {AUS_LABELS[message.ausFinding]}</>}</span>}
                 {message.role === "assistant" && !message.presentation && !message.streaming && <span className={styles.answerContext}><i aria-hidden="true" />Answering from {selectedAgentName}</span>}
                 {message.role === "assistant" ? message.presentation
@@ -1046,6 +1050,7 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
                     : <MarkdownMessage
                       content={message.content}
                       sources={message.sources}
+                      shortAnswer={message.shortAnswer}
                       onCitationSelect={(source, visibleSources) => openCitationPanel(message.id, source, visibleSources)}
                     />
                   : <p>{message.content}</p>}
@@ -1106,6 +1111,10 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
               {streaming ? <button type="button" className={styles.cancelButton} aria-label="Cancel response" onClick={() => activeStream.current?.abort()}><Icon name="close" /></button> : <button type="submit" aria-label="Send message" disabled={!draft.trim() || !selectedAgent?.live || !selectedAgent?.has_documents}><Icon name="send" /></button>}
             </form>
             {selectedAgent && (!selectedAgent.live || !selectedAgent.has_documents) && <p className={styles.disabledReason}>{!selectedAgent.live ? "This agent is coming soon." : "Questions are disabled until documents are ingested."}</p>}
+            {MORTGAGE_AGENT_KEYS.has(agentKey) && showConversation && messages.length > 0 && <p className={styles.borrowerNote}>
+              One chat per borrower: earlier facts in this chat carry into the next answer. For a different borrower,{" "}
+              <button type="button" onClick={newChat} disabled={streaming}>start a new chat</button>.
+            </p>}
             <p className={styles.composerNote}>Answers come only from your firm’s documents. Check the cited page before acting. Not legal advice.</p>
           </div>
         </section>
