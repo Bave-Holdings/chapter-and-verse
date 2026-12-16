@@ -6,7 +6,7 @@
 
 - The answer stream's time limit is now 800 seconds instead of 300 (`maxDuration` in `app/api/v1/ask/stream/route.ts`). A long scenario question on production ran 5½ minutes, and the stream was cut at 5 minutes before the answer arrived.
 - 800 seconds is the maximum on Vercel Pro and Enterprise. Hobby allows only 300, so on Hobby this deploy is rejected and the value must go back to 300.
-- The backend now also saves an answer to the chat if the stream is cut before it finishes, so reopening the chat shows it.
+- If the stream is still cut before the answer arrives (a time limit or a dropped connection), the answer stays pending with "Still working on your answer…" while the page checks the chat every 10 seconds, for up to 15 minutes. The backend keeps answering and saves the answer to the chat, and it appears as soon as it is saved. If nothing arrives in time, the message says to reopen the chat later. A stream that closes without a final event is now treated this way instead of showing "The answer stream ended unexpectedly."
 
 ### Item Badges Follow the Downside
 

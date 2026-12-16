@@ -1,5 +1,5 @@
 import { ApiError } from "./client";
-import type { AskResult, AusFinding, StreamEvent } from "./types";
+import type { AusFinding, StreamEvent } from "./types";
 
 type StreamHandlers = {
   onEvent: (event: StreamEvent) => void;
@@ -47,13 +47,20 @@ export async function parseSseStream(
   }
 }
 
+/**
+ * "completed": the stream ended with a done or error event.
+ * "interrupted": the stream was cut before either (a proxy time limit or a dropped
+ * connection). The server keeps answering and saves the answer to the chat.
+ */
+export type StreamOutcome = "completed" | "interrupted";
+
 export async function streamQuestion(
   question: string,
   chatId: string,
   handlers: StreamHandlers,
   signal?: AbortSignal,
   ausFinding?: AusFinding | null,
-): Promise<void> {
+): Promise<StreamOutcome> {
   const response = await fetch("/api/v1/ask/stream", {
     method: "POST",
     credentials: "same-origin",
@@ -76,14 +83,14 @@ export async function streamQuestion(
   if (!response.body) throw new ApiError("The answer stream was empty.", 502);
 
   let terminal = false;
-  await parseSseStream(response.body, (event) => {
-    if (event.event === "done" || event.event === "error") terminal = true;
-    handlers.onEvent(event);
-  });
-  if (!terminal) {
-    handlers.onEvent({
-      event: "error",
-      data: { status: "error", error: "The answer stream ended unexpectedly." } satisfies AskResult,
+  try {
+    await parseSseStream(response.body, (event) => {
+      if (event.event === "done" || event.event === "error") terminal = true;
+      handlers.onEvent(event);
     });
+  } catch (cause) {
+    // A cancelled request stays a cancellation; a read that fails mid-stream is a cut.
+    if (signal?.aborted || terminal) throw cause;
   }
+  return terminal ? "completed" : "interrupted";
 }

@@ -99,13 +99,47 @@ describe("streamQuestion", () => {
     }));
   });
 
-  it("emits a client error if the stream closes without a terminal event", async () => {
+  it("reports a completed stream when it ends with a terminal event", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
+      chunkedStream(["event: done\ndata: {\"status\":\"answered\"}\n\n"]),
+      { status: 200 },
+    )));
+    await expect(streamQuestion("Question", "chat-1", { onEvent: () => undefined })).resolves.toBe("completed");
+  });
+
+  it("reports an interrupted stream, not an error, when it closes without a terminal event", async () => {
+    // A proxy time limit closes the stream; the server still saves the answer to the chat.
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(
       chunkedStream(["event: token\ndata: {\"text\":\"partial\"}\n\n"]),
       { status: 200 },
     )));
     const events: StreamEvent[] = [];
-    await streamQuestion("Question", "chat-1", { onEvent: (event) => events.push(event) });
-    expect(events.at(-1)?.event).toBe("error");
+    await expect(streamQuestion("Question", "chat-1", { onEvent: (event) => events.push(event) })).resolves.toBe("interrupted");
+    expect(events.map((event) => event.event)).toEqual(["token"]);
+  });
+
+  it("reports an interrupted stream when the connection fails mid-answer", async () => {
+    const encoder = new TextEncoder();
+    const failing = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode("event: status\ndata: {\"message\":\"Searching\"}\n\n"));
+        controller.error(new TypeError("network error"));
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(failing, { status: 200 })));
+    await expect(streamQuestion("Question", "chat-1", { onEvent: () => undefined })).resolves.toBe("interrupted");
+  });
+
+  it("keeps a cancelled request a cancellation", async () => {
+    const controller = new AbortController();
+    const failing = new ReadableStream<Uint8Array>({
+      start(stream) {
+        controller.abort();
+        stream.error(new DOMException("Aborted", "AbortError"));
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(failing, { status: 200 })));
+    await expect(streamQuestion("Question", "chat-1", { onEvent: () => undefined }, controller.signal))
+      .rejects.toMatchObject({ name: "AbortError" });
   });
 });

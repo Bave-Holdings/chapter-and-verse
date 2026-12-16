@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => {
     updateUiState: vi.fn(),
     feedback: vi.fn(),
     stream: vi.fn(),
+    waitForSavedAnswer: vi.fn(),
   };
 });
 
@@ -51,6 +52,7 @@ vi.mock("../../lib/api", async (importOriginal) => {
     },
     feedbackApi: { send: mocks.feedback },
     streamQuestion: mocks.stream,
+    waitForSavedAnswer: mocks.waitForSavedAnswer,
   };
 });
 
@@ -549,6 +551,51 @@ describe("KnowledgeWorkspace integration", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await waitFor(() => expect(mocks.stream).toHaveBeenCalledTimes(2));
     expect((await screen.findAllByText("Still unavailable")).length).toBeGreaterThan(0);
+  });
+
+  it("shows the answer the server saved after the stream was cut", async () => {
+    mocks.stream.mockImplementation(async (_question, _chatId, handlers) => {
+      handlers.onEvent({ event: "status", data: { message: "Writing the answer..." } });
+      return "interrupted";
+    });
+    mocks.waitForSavedAnswer.mockResolvedValue({
+      ...chat,
+      messages: [
+        { id: "saved-question", role: "user", content: "Long scenario", sources: [], created_at: chat.created_at },
+        { id: "saved-answer", role: "assistant", content: "Saved after the cut.", status: "answered", sources: [], created_at: chat.created_at },
+      ],
+    });
+    render(<KnowledgeWorkspace categoryMode initialAgentSlug="mortgage" />);
+    fireEvent.change(await screen.findByRole("textbox", { name: "Write a message" }), { target: { value: "Long scenario" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByText("Saved after the cut.")).toBeInTheDocument();
+    expect(mocks.waitForSavedAnswer).toHaveBeenCalledWith(chat.id, expect.any(AbortSignal));
+    expect(screen.getByRole("log")).not.toHaveTextContent("taking longer than expected");
+    expect(screen.queryByRole("status", { name: "Generating answer" })).not.toBeInTheDocument();
+  });
+
+  it("asks the user to reopen the chat when no saved answer arrives in time", async () => {
+    mocks.stream.mockResolvedValue("interrupted");
+    mocks.waitForSavedAnswer.mockResolvedValue(null);
+    render(<KnowledgeWorkspace categoryMode initialAgentSlug="mortgage" />);
+    fireEvent.change(await screen.findByRole("textbox", { name: "Write a message" }), { target: { value: "Long scenario" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect((await screen.findAllByText(/Reopen this chat later to see it/)).length).toBeGreaterThan(0);
+  });
+
+  it("does not wait for a saved answer when the stream completed", async () => {
+    mocks.stream.mockImplementation(async (_question, _chatId, handlers) => {
+      handlers.onEvent({ event: "done", data: { status: "answered", answer: "Streamed answer.", sources: [] } });
+      return "completed";
+    });
+    render(<KnowledgeWorkspace categoryMode initialAgentSlug="mortgage" />);
+    fireEvent.change(await screen.findByRole("textbox", { name: "Write a message" }), { target: { value: "Question" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByText("Streamed answer.")).toBeInTheDocument();
+    expect(mocks.waitForSavedAnswer).not.toHaveBeenCalled();
   });
 
   it("keeps navigation and all recent chats usable through the mobile drawer", async () => {
