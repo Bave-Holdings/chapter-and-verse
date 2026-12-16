@@ -12,6 +12,7 @@ import {
   chatsApi,
   feedbackApi,
   streamQuestion,
+  waitForSavedAnswer,
   type Agent,
   type AnswerPresentation,
   type AnswerUiState,
@@ -728,7 +729,7 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
       ]);
 
       let terminalError = false;
-      await streamQuestion(cleanQuestion, chatId, {
+      const outcome = await streamQuestion(cleanQuestion, chatId, {
         onEvent(event: StreamEvent) {
           if (controller.signal.aborted || activeStream.current !== controller) return;
           if (event.event === "status") {
@@ -766,6 +767,23 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
           }
         },
       }, controller.signal, finding);
+
+      if (outcome === "interrupted") {
+        // The connection was cut before the answer arrived (for example a proxy time
+        // limit). The server keeps answering and saves the answer to the chat.
+        setStatus("Still working on your answer. It will appear here when it is ready…");
+        const chat = await waitForSavedAnswer(chatId, controller.signal);
+        if (controller.signal.aborted || activeStream.current !== controller) return;
+        if (chat) {
+          setMessages(chat.messages.map(messageFromApi));
+          setStatus("Answer complete");
+        } else {
+          terminalError = true;
+          const message = "The answer is taking longer than expected. Reopen this chat later to see it.";
+          updatePending(pendingId, (item) => ({ ...item, streaming: false, error: message }));
+          setStatus(message);
+        }
+      }
 
       if (!terminalError) chatsApi.list(answeringAgent.key)
         .then((updated) => setChats((current) => mergeChats(current, updated)))
