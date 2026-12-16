@@ -2,6 +2,11 @@
 
 ## December 16, 2026
 
+### Answers Show as They Are Written
+
+- The backend now streams the answer while it is written (target: the bottom line on screen within 30 seconds, with a borrower on the phone). The Game Plan view still replaces the text once it is compiled.
+- When an answer finishes, the final text from the server replaces what was streamed. It can differ: a rule found in another part of the handbook is added as a note before the footer, and a short answer's layout may be fixed after streaming. Before, a streamed answer kept the streamed text and ignored the final one.
+
 ### Item Badges Follow the Downside
 
 - Item cards can now show seven badges, judged by what happens to the deal if the item goes wrong: **Meets the rule** (teal; a rule lookup or a rule the stated facts already meet), **Paperwork** (blue), **Action needed** (berry), **Wait** (navy), **At risk** (amber; for example cash saved at home with no paper trail), **Change needed** (violet) and **No path** (slate). Still no red.

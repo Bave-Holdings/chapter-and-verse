@@ -439,6 +439,23 @@ describe("KnowledgeWorkspace integration", () => {
     await waitFor(() => expect(mocks.feedback).toHaveBeenCalledWith("audit-1", "up"));
   });
 
+  it("shows the answer as it streams, then the final answer from done", async () => {
+    let finish: () => void = () => undefined;
+    mocks.stream.mockImplementation(async (_question, _chatId, handlers) => {
+      handlers.onEvent({ event: "token", data: { text: "Streamed draft line." } });
+      await new Promise<void>((resolve) => { finish = resolve; });
+      handlers.onEvent({ event: "done", data: { status: "answered", answer: "Final answer with the added note.", sources: [] } });
+    });
+    render(<KnowledgeWorkspace categoryMode initialAgentSlug="mortgage" />);
+    fireEvent.change(await screen.findByRole("textbox", { name: "Write a message" }), { target: { value: "Question" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+
+    expect(await screen.findByText("Streamed draft line.")).toBeInTheDocument();
+    await act(async () => finish());
+    expect(await screen.findByText("Final answer with the added note.")).toBeInTheDocument();
+    expect(screen.queryByText("Streamed draft line.")).not.toBeInTheDocument();
+  });
+
   it("replaces thinking with a presentation before done and debounces checklist persistence", async () => {
     const structured: AnswerPresentation = {
       scope: { label: "Mortgage", detail: "Selling Guide", not_found: false },
