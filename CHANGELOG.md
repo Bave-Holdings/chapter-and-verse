@@ -2,6 +2,12 @@
 
 ## December 16, 2026
 
+### Long Answers Are No Longer Cut Off at 5 Minutes
+
+- The answer stream's time limit is now 800 seconds instead of 300 (`maxDuration` in `app/api/v1/ask/stream/route.ts`). A long scenario question on production ran 5½ minutes, and the stream was cut at 5 minutes before the answer arrived.
+- 800 seconds is the maximum on Vercel Pro and Enterprise. Hobby allows only 300, so on Hobby this deploy is rejected and the value must go back to 300.
+- If the stream is still cut before the answer arrives (a time limit or a dropped connection), the answer stays pending with "Still working on your answer…" while the page checks the chat every 10 seconds, for up to 15 minutes. The backend keeps answering and saves the answer to the chat, and it appears as soon as it is saved. If nothing arrives in time, the message says to reopen the chat later. A stream that closes without a final event is now treated this way instead of showing "The answer stream ended unexpectedly."
+
 ### Item Badges Follow the Downside
 
 - Item cards can now show seven badges, judged by what happens to the deal if the item goes wrong: **Meets the rule** (teal; a rule lookup or a rule the stated facts already meet), **Paperwork** (blue), **Action needed** (berry), **Wait** (navy), **At risk** (amber; for example cash saved at home with no paper trail), **Change needed** (violet) and **No path** (slate). Still no red.
