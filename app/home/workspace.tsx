@@ -728,7 +728,6 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
         { id: pendingId, role: "assistant", content: "", createdAt: now.toISOString(), sources: [], streaming: true, retryQuestion: cleanQuestion, presentation: null, uiState: { completed_step_ids: [], checked_document_ids: [] }, ausFinding: finding },
       ]);
 
-      let receivedText = "";
       let terminalError = false;
       const outcome = await streamQuestion(cleanQuestion, chatId, {
         onEvent(event: StreamEvent) {
@@ -738,7 +737,6 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
           } else if (event.event === "sources") {
             updatePending(pendingId, (message) => ({ ...message, sources: event.data.sources }));
           } else if (event.event === "token") {
-            receivedText += event.data.text;
             updatePending(pendingId, (message) => ({ ...message, content: message.content + event.data.text }));
           } else if (event.event === "presentation") {
             updatePending(pendingId, (message) => ({
@@ -750,7 +748,9 @@ export function KnowledgeWorkspace({ routeKey, initialAgentSlug = "mortgage", in
             updatePending(pendingId, (message) => ({
               ...message,
               id: result.message_id ?? message.id,
-              content: receivedText ? message.content : (result.answer ?? message.content),
+              // The final answer replaces the streamed text: a missed-rule note sits before the
+              // footer and a short answer may have had its layout fixed after streaming.
+              content: result.answer ?? message.content,
               presentation: result.presentation ?? message.presentation ?? null,
               shortAnswer: result.analysis?.presentation_status === "short_answer",
               sources: result.sources ?? message.sources,
