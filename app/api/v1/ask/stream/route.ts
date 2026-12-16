@@ -4,7 +4,10 @@ const apiBaseUrl =
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 300;
+// Long scenario answers run 5+ minutes; 300 s cut them off mid-answer. 800 s is
+// Vercel's maximum on Pro and Enterprise (Hobby allows only 300). The backend
+// still saves an answer to the chat if the stream is cut before it finishes.
+export const maxDuration = 800;
 
 const hopByHopHeaders = [
   "connection",
